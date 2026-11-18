@@ -452,6 +452,12 @@ else
 		gyro_fft start
 	fi
 
+	# 编译进固件即启动待命；GPR_ENABLE 仅控制运行期间的跟踪/补偿请求。
+	if param greater -s GPR_ENABLE -1
+	then
+		gpr_learning start
+	fi
+
 	if param compare -s IMU_GYRO_CAL_EN 1
 	then
 		gyro_calibration start
