@@ -109,6 +109,8 @@ set(msg_files
 	GpioConfig.msg
 	GpioIn.msg
 	GpioOut.msg
+	GprGyroRaw.msg
+	GprPhaseState.msg
 	GpioRequest.msg
 	GpsDump.msg
 	GpsInjectData.msg

@@ -145,12 +145,23 @@ void PX4Gyroscope::updateFIFO(sensor_gyro_fifo_s &sample)
 
 	sample.device_id = _device_id;
 	sample.scale = _scale;
+
+	// 统计真实传感器饱和，避免周期扣除改变原始 clipping 诊断。
+	sensor_gyro_s report;
+	report.clip_counter[0] = clipping(sample.x, N);
+	report.clip_counter[1] = clipping(sample.y, N);
+	report.clip_counter[2] = clipping(sample.z, N);
+
+#if defined(CONFIG_MODULES_GPR_LEARNING)
+	// 输入：旋转后的原始 FIFO；输出：逐点补偿 y。后续两种公共消息共用同一结果。
+	_gpr_compensator.process_fifo(sample);
+#endif
+
 	sample.timestamp = hrt_absolute_time();
 	_sensor_fifo_pub.publish(sample);
 
 
 	// publish
-	sensor_gyro_s report;
 	report.timestamp_sample = sample.timestamp_sample;
 	report.device_id = _device_id;
 	report.temperature = _temperature;
@@ -166,9 +177,6 @@ void PX4Gyroscope::updateFIFO(sensor_gyro_fifo_s &sample)
 	_last_sample[1] = sample.y[N - 1];
 	_last_sample[2] = sample.z[N - 1];
 
-	report.clip_counter[0] = clipping(sample.x, N);
-	report.clip_counter[1] = clipping(sample.y, N);
-	report.clip_counter[2] = clipping(sample.z, N);
 	report.samples = N;
 	report.timestamp = hrt_absolute_time();
 

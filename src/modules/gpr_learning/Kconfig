@@ -1,0 +1,5 @@
+menuconfig MODULES_GPR_LEARNING
+	bool "gpr_learning"
+	default n
+	---help---
+		Track raw gyro y and compensate a frozen periodic model before common FIFO publication.

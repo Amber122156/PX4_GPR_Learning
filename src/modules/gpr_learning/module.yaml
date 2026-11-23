@@ -1,0 +1,16 @@
+module_name: gpr_learning
+
+parameters:
+  - group: GPR Compensation
+    definitions:
+      GPR_ENABLE:
+        description:
+          short: Request periodic gyro y compensation
+          long: |
+            Starts acquisition and phase tracking using the compiled frozen model.
+            Compensation is applied only after phase lock and valid observations.
+            Set to zero to stop subtraction and retain the original gyro samples.
+            The gpr_learning module must be running. No reboot is required.
+        type: boolean
+        default: 0
+        reboot_required: false
