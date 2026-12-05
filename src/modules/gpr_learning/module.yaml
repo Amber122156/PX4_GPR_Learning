@@ -5,12 +5,25 @@ parameters:
     definitions:
       GPR_ENABLE:
         description:
-          short: Request periodic gyro y compensation
+          short: Enable periodic gyro y tracking
           long: |
             Starts acquisition and phase tracking using the compiled frozen model.
-            Compensation is applied only after phase lock and valid observations.
-            Set to zero to stop subtraction and retain the original gyro samples.
+            Compensation also requires GPR_APPLY, phase lock and valid observations.
+            Set to zero to stop tracking and retain the original gyro samples.
             The gpr_learning module must be running. No reboot is required.
+        type: boolean
+        default: 0
+        reboot_required: false
+      GPR_APPLY:
+        description:
+          short: Apply periodic gyro y compensation
+          long: |
+            Allows subtraction only when GPR_ENABLE and the existing tracking
+            validity conditions permit compensation. Set to zero to retain the
+            original gyro samples while tracking and prediction continue.
+            Predictions remain available in gpr_gyro_raw for logging and review.
+            Changing this parameter does not reset tracking or the session.
+            No reboot is required.
         type: boolean
         default: 0
         reboot_required: false

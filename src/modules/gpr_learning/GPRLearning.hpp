@@ -49,6 +49,7 @@ private:
 	bool _enabled{false};
 
 	DEFINE_PARAMETERS(
-		(ParamInt<px4::params::GPR_ENABLE>) _param_gpr_enable
+		(ParamInt<px4::params::GPR_ENABLE>) _param_gpr_enable,
+		(ParamInt<px4::params::GPR_APPLY>) _param_gpr_apply
 	)
 };

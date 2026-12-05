@@ -136,7 +136,7 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 			raw.predicted_y[i] = prediction;
 
 			// 已初始化但尚未锁定时仍生成预测历史，供互相关建立可靠锁定。
-			if (_state.compensation_allowed) {
+			if (_state.compensation_allowed && _state.apply_enabled) {
 				const float corrected = roundf(static_cast<float>(raw.y[i]) - prediction / sample.scale);
 				sample.y[i] = math::constrainFloatToInt16(corrected);
 			}

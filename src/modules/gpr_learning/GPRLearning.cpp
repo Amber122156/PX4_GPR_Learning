@@ -36,6 +36,7 @@ void GPRLearning::Run()
 	}
 
 	const bool previously_enabled = _enabled;
+	const bool previously_apply_enabled = _param_gpr_apply.get() != 0;
 	parameter_update_s update;
 
 	if (_parameter_update_sub.update(&update)) {
@@ -43,7 +44,8 @@ void GPRLearning::Run()
 	}
 
 	gpr_gyro_raw_s raw;
-	bool state_changed = previously_enabled != _enabled;
+	bool state_changed = previously_enabled != _enabled
+			     || previously_apply_enabled != (_param_gpr_apply.get() != 0);
 
 	// 最多消费一份队列容量，避免持续到达的数据把一次 Run 无限延长。
 	for (unsigned i = 0; i < gpr_gyro_raw_s::ORB_QUEUE_LENGTH && _raw_sub.update(&raw); ++i) {
@@ -102,6 +104,7 @@ bool GPRLearning::publish_state()
 	state.device_id = gpr_config::kGyroDeviceId;
 	state.session_id = _session_id;
 	state.enabled = _enabled;
+	state.apply_enabled = _param_gpr_apply.get() != 0;
 	state.compensation_allowed = state.compensation_allowed && _enabled;
 
 	if (!_enabled) {
@@ -131,6 +134,7 @@ int GPRLearning::print_status()
 	PX4_INFO("model: %s, gyro: %" PRIu32, offline_gpr::kModelId, state.device_id);
 	PX4_INFO("enabled: %d, initialized: %d, locked: %d, compensation: %d",
 		 (int)state.enabled, (int)state.phase_initialized, (int)state.locked, (int)state.compensation_allowed);
+	PX4_INFO("apply enabled: %d", (int)state.apply_enabled);
 	PX4_INFO("frequency: %.4f Hz, correlation: %.3f, phase error: %.4f rad",
 		 (double)state.frequency_hz, (double)state.correlation, (double)state.phase_error_rad);
 	return PX4_OK;
@@ -173,7 +177,8 @@ int GPRLearning::print_usage(const char *reason)
 		R"DESCR_STR(
 ### Description
 Track raw gyro y frequency and phase for a frozen periodic model.
-GPR_ENABLE requests compensation; the driver subtracts only when tracking permits it.
+GPR_ENABLE enables tracking. GPR_APPLY allows subtraction when tracking permits it.
+With GPR_APPLY=0, predictions continue for logging while gyro samples remain unchanged.
 The module does not train a GPR model in flight.
 )DESCR_STR");
 	PRINT_MODULE_USAGE_NAME("gpr_learning", "system");
