@@ -161,6 +161,7 @@ private:
 		HELICOPTER_COAXIAL = 12,
 		SPACECRAFT_2D = 13,
 		SPACECRAFT_3D = 14,
+		QUAD_FLAPPING_WING = 16,
 	};
 
 	enum class FailureMode {

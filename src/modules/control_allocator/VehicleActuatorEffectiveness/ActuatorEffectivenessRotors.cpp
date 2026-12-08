@@ -143,11 +143,12 @@ ActuatorEffectivenessRotors::addActuators(Configuration &configuration)
 
 int
 ActuatorEffectivenessRotors::computeEffectivenessMatrix(const Geometry &geometry,
-		EffectivenessMatrix &effectiveness, int actuator_start_index)
+		EffectivenessMatrix &effectiveness, int actuator_start_index, int max_rotors)
 {
 	int num_actuators = 0;
+	const int rotor_count = math::min(geometry.num_rotors, max_rotors);
 
-	for (int i = 0; i < geometry.num_rotors; i++) {
+	for (int i = 0; i < rotor_count; i++) {
 
 		if (i + actuator_start_index >= NUM_ACTUATORS) {
 			break;

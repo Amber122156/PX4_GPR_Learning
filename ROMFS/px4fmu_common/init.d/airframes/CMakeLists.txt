@@ -105,6 +105,9 @@ if(CONFIG_MODULES_MC_RATE_CONTROL)
 
 		16001_helicopter
 
+		# [22000, 22999] Custom models
+		22001_micoair_quad_flapping_wing
+
 		24001_dodeca_cox
 	)
 endif()

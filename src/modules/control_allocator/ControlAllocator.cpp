@@ -40,6 +40,7 @@
  */
 
 #include "ControlAllocator.hpp"
+#include <ActuatorEffectivenessQuadFlappingWing.hpp>
 
 #include <drivers/drv_hrt.h>
 #include <circuit_breaker/circuit_breaker.h>
@@ -215,6 +216,10 @@ ControlAllocator::update_effectiveness_source()
 		case EffectivenessSource::NONE:
 		case EffectivenessSource::MULTIROTOR:
 			tmp = new ActuatorEffectivenessMultirotor(this);
+			break;
+
+		case EffectivenessSource::QUAD_FLAPPING_WING:
+			tmp = new ActuatorEffectivenessQuadFlappingWing(this);
 			break;
 
 		case EffectivenessSource::STANDARD_VTOL:
@@ -690,6 +695,12 @@ ControlAllocator::publish_actuator_controls()
 		actuator_motors.control[i] = NAN;
 	}
 
+	if (_effectiveness_source_id == EffectivenessSource::QUAD_FLAPPING_WING) {
+		// Redistribute the delivered collective after clipping and slew limiting. Total modeled control is unchanged.
+		static_cast<ActuatorEffectivenessQuadFlappingWing *>(_actuator_effectiveness)->redistributeLift(actuator_motors,
+				_thrust_sp(2));
+	}
+
 	_actuator_motors_pub.publish(actuator_motors);
 
 	// servos
@@ -816,6 +827,10 @@ int ControlAllocator::print_status()
 	// Print current airframe
 	if (_actuator_effectiveness != nullptr) {
 		PX4_INFO("Effectiveness Source: %s", _actuator_effectiveness->name());
+
+		if (_effectiveness_source_id == EffectivenessSource::QUAD_FLAPPING_WING) {
+			static_cast<const ActuatorEffectivenessQuadFlappingWing *>(_actuator_effectiveness)->printLiftCheck();
+		}
 	}
 
 	// Print current effectiveness matrix

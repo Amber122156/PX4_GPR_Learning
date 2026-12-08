@@ -33,6 +33,7 @@ parameters:
                 13: Rover (Mecanum)
                 14: Spacecraft 2D
                 15: Spacecraft 3D
+                16: Quadrotor with flapping wing
             default: 0
 
         CA_METHOD:
@@ -47,6 +48,23 @@ parameters:
                 1: Pseudo-inverse with sequential desaturation technique
                 2: Automatic
             default: 2
+
+        CA_FLAP_MAX:
+            description:
+                short: Maximum flapping-wing lift share
+                long: |
+                  For the quadrotor with flapping wing (CA_AIRFRAME=16), CH15 linearly commands
+                  zero to this percentage of the modeled total collective lift.
+                  CA_ROTOR4_CT independently defines the flapping motor lift capability.
+                  The achieved share is limited by flapping motor capacity and rotor outputs.
+                  Zero disables flapping lift redistribution.
+            type: float
+            decimal: 1
+            increment: 1
+            unit: "%"
+            min: 0
+            max: 100
+            default: 30.0
 
         # Motor parameters
         CA_R_REV:
@@ -775,7 +793,7 @@ mixer:
             0: # Multirotor
                 type: 'multirotor'
                 title: 'Multirotor'
-                actuators:
+                actuators: &multirotor_geometry
                   - actuator_type: 'motor'
                     count: 'CA_ROTOR_COUNT'
                     per_item_parameters:
@@ -798,6 +816,11 @@ mixer:
                             label: 'Axis Z'
                             function: 'axisz'
                             advanced: true
+
+            16: # Quadrotor with flapping wing
+                type: 'multirotor'
+                title: 'Quadrotor with flapping wing'
+                actuators: *multirotor_geometry
 
             1: # Fixed Wing
                 title: 'Fixed Wing'

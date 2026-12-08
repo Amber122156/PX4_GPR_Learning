@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# @name MicoAir Quadrotor X with Flapping Wing
+# @type Quadrotor x
+# @class Copter
+# @output Motor1 front right rotor
+# @output Motor2 rear left rotor
+# @output Motor3 front left rotor
+# @output Motor4 rear right rotor
+# @output Motor5 central flapping-wing motor
+#
+
+. ${R}etc/init.d/rc.mc_defaults
+
+param set-default CA_AIRFRAME 16
+param set-default CA_ROTOR_COUNT 5
+param set-default CA_R_REV 0
+
+# PX4 body FRD. Diagonal rotor spacing is 0.15 m.
+param set-default CA_ROTOR0_PX 0.053033
+param set-default CA_ROTOR0_PY 0.053033
+param set-default CA_ROTOR0_PZ 0.04
+param set-default CA_ROTOR1_PX -0.053033
+param set-default CA_ROTOR1_PY -0.053033
+param set-default CA_ROTOR1_PZ 0.04
+param set-default CA_ROTOR2_PX 0.053033
+param set-default CA_ROTOR2_PY -0.053033
+param set-default CA_ROTOR2_PZ 0.04
+param set-default CA_ROTOR2_KM -0.05
+param set-default CA_ROTOR3_PX -0.053033
+param set-default CA_ROTOR3_PY 0.053033
+param set-default CA_ROTOR3_PZ 0.04
+param set-default CA_ROTOR3_KM -0.05
+
+# Motor 5 lift capability. CH15 independently commands 0 to CA_FLAP_MAX percent of collective.
+param set-default CA_ROTOR4_PX 0
+param set-default CA_ROTOR4_PY 0
+param set-default CA_ROTOR4_PZ -0.05
+param set-default CA_ROTOR4_KM 0
+param set-default CA_ROTOR4_CT 15
+param set-default CA_FLAP_MAX 30
+
+# S7 and S8 share timer group 2.
+param set-default PWM_MAIN_TIM2 50
+param set-default PWM_MAIN_FUNC1 101
+param set-default PWM_MAIN_FUNC2 102
+param set-default PWM_MAIN_FUNC3 103
+param set-default PWM_MAIN_FUNC4 104
+param set-default PWM_MAIN_FUNC7 105
