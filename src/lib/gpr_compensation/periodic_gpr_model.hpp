@@ -1,4 +1,4 @@
-// Legacy BMI088 fit from a 500 us baseline. The current 1000 us FIFO will bypass it.
+// 自动生成：更换本文件后须重新编译并刷写 PX4 固件。
 #pragma once
 #include <math.h>
 #include <cstdint>
@@ -6,14 +6,14 @@
 namespace offline_gpr {
 static constexpr std::uint32_t kSchemaVersion = 3;
 static constexpr std::uint32_t kDeviceId = 6684690;
-static constexpr float kTrainingSamplePeriodUs = 500.f;
-static constexpr char kModelId[] = "bbd2a6d5ee3bd7d6";
+static constexpr float kTrainingSamplePeriodUs = 1.000000000e+03f;
+static constexpr char kModelId[] = "2fc718285238e6b8";
 static constexpr std::uint16_t kHarmonics = 3;
-static constexpr float kSinCoefficients[kHarmonics] = {7.913373709e-01f, -2.555857413e-02f, 2.547065914e-02f};
-static constexpr float kCosCoefficients[kHarmonics] = {3.386559784e-01f, -7.885204256e-02f, 2.125116810e-02f};
-static constexpr float kTrainingFrequencyHz = 1.066121387e+01f;
-static constexpr float kRuntimeFrequencyMinHz = 1.010597610e+01f;
-static constexpr float kRuntimeFrequencyMaxHz = 1.121016312e+01f;
+static constexpr float kSinCoefficients[kHarmonics] = {-8.733718991e-01f, -1.513021588e-01f, 9.000509232e-02f};
+static constexpr float kCosCoefficients[kHarmonics] = {7.081221342e-01f, 1.422172785e-01f, 1.602274328e-01f};
+static constexpr float kTrainingFrequencyHz = 1.515553951e+01f;
+static constexpr float kRuntimeFrequencyMinHz = 1.459960747e+01f;
+static constexpr float kRuntimeFrequencyMaxHz = 1.571737766e+01f;
 static constexpr float kSpectrumWindowS = 1.279999971e+00f;
 static constexpr float kSpectrumUpdateS = 1.599999964e-01f;
 static constexpr float kFrequencyStepHz = 1.999999955e-02f;
