@@ -350,7 +350,12 @@ void LoggedTopics::add_vision_and_avoidance_topics()
 
 void LoggedTopics::add_raw_imu_gyro_fifo()
 {
+#if defined(BOARD_FLIGHT_IMU_BMI088)
+	// Raw FIFO instances follow publication order. The logger filters by BMI088 device ID.
+	add_topic_multi("sensor_gyro_fifo", 0, 2);
+#else
 	add_topic("sensor_gyro_fifo");
+#endif
 }
 
 void LoggedTopics::add_raw_imu_accel_fifo()

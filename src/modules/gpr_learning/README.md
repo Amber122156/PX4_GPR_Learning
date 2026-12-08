@@ -2,9 +2,9 @@
 
 模块用固定频率悬停数据训练得到的 schema 3 模型，从目标陀螺仪 FIFO 的 y 轴角速度中扣除相位可重复的周期分量。操作者在适用的悬停工况下发出启用请求，软件依据频带、相位锁定和采样连续性决定何时扣除。
 
-MicoAir H743 V2 的本固件只启动 BMI088 的加速度计和陀螺仪。BMI270 驱动不参与构建。BMI088 陀螺仪的设备号为 `6684690`，原始采样率为 1000 Hz，默认记录 `sensor_gyro_fifo` 实例 0。
+MicoAir H743 V2 的两颗板载 IMU 都启动。BMI270 继续发布原始传感器数据，可用 `bmi270 status` 或 `listener` 做诊断。姿态估计和控制按设备号使用 BMI088 陀螺仪 `6684690` 和加速度计 `6946834`。GPR 只处理 BMI088 陀螺仪。原始陀螺仪以 1000 Hz 采样，logger 按设备号保存 BMI088 FIFO，实例编号由发布顺序决定。
 
-基线采集时设置 `GPR_ENABLE=0` 和 `GPR_APPLY=0`，将 `SDLOG_PROFILE` 设为 `257` 后保存、重启。用 `listener sensor_gyro_fifo -i 0` 检查设备号和 `dt ≈ 1000 µs`。在未解锁状态可以用 `logger on`、`logger off` 短录台架 ULog。扑旋翼机架为 SD 写入配置 128 KiB 缓冲。先检查短日志的样本完整度，再采目标工况的悬停段。
+基线采集时设置 `GPR_ENABLE=0` 和 `GPR_APPLY=0`，将 `SDLOG_PROFILE` 设为 `257` 后保存、重启。用 `listener sensor_selection` 核对实际选源，并在 `sensor_gyro_fifo` 中检查 BMI088 的 `dt ≈ 1000 µs`。在未解锁状态可以用 `logger on`、`logger off` 短录台架 ULog。扑旋翼机架为 SD 写入配置 128 KiB 缓冲。先检查短日志的样本完整度，再采目标工况的悬停段。
 
 内置模型来自旧 500 µs 数据。当前 1000 µs FIFO 会按采样间隔跳过该模型。离线模型需用当前固件录到的 1000 µs BMI088 数据重新训练。更新模型后先用 `GPR_ENABLE=1`、`GPR_APPLY=0` 观察预测。
 
@@ -58,7 +58,7 @@ FFT 和互相关在 `GPRLearning::Run()` 所在的工作队列里执行，共用
 
 ## 工程参数
 
-`src/lib/gpr_compensation/GprConfig.hpp` 集中设置设备号、窗口容量、连续性阈值、调度、超时和锁定滞回。`sensor_gyro_fifo[0]` 的设备号 `6684690`（`0x660012`）对应此板 SPI2 的 BMI088 陀螺仪，板级启动使用 `-R 6`，FIFO 标称采样间隔为 1000 µs。
+`src/lib/gpr_compensation/GprConfig.hpp` 集中设置设备号、窗口容量、连续性阈值、调度、超时和锁定滞回。`sensor_gyro_fifo` 的设备号 `6684690`（`0x660012`）对应此板 SPI2 的 BMI088 陀螺仪，板级启动使用 `-R 6`，FIFO 标称采样间隔为 1000 µs。
 
 当前配置使用 4096 点 FFT。频谱窗口内保留实测点，去均值、加 Hann 窗，再用三个相邻频点细化主峰。在线连续性阈值为标称采样间隔的 1.5 倍，时间倒退或跨过阈值时重新积累窗口。采样观测超时或跟踪任务心跳过期时停止扣除。离线训练可局部插值并使用更细的补零频率网格，回放覆盖率需结合这项差异解读。
 

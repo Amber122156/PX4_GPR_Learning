@@ -32,6 +32,7 @@
  ****************************************************************************/
 
 #include "VehicleIMU.hpp"
+#include "../flight_imu.hpp"
 
 #include <px4_platform_common/log.h>
 #include <px4_platform_common/events.h>
@@ -285,7 +286,7 @@ bool VehicleIMU::UpdateAccel()
 	// integrate queued accel
 	sensor_accel_s accel;
 
-	if (_sensor_accel_sub.update(&accel)) {
+	if (_sensor_accel_sub.update(&accel) && flight_imu::accel_allowed(accel.device_id)) {
 		if (_sensor_accel_sub.get_last_generation() != _accel_last_generation + 1) {
 			_data_gap = true;
 			perf_count(_accel_generation_gap_perf);
@@ -414,7 +415,7 @@ bool VehicleIMU::UpdateGyro()
 	// integrate queued gyro
 	sensor_gyro_s gyro;
 
-	if (_sensor_gyro_sub.update(&gyro)) {
+	if (_sensor_gyro_sub.update(&gyro) && flight_imu::gyro_allowed(gyro.device_id)) {
 		if (_sensor_gyro_sub.get_last_generation() != _gyro_last_generation + 1) {
 			_data_gap = true;
 			perf_count(_gyro_generation_gap_perf);

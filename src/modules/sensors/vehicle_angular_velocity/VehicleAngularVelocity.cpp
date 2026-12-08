@@ -32,6 +32,7 @@
  ****************************************************************************/
 
 #include "VehicleAngularVelocity.hpp"
+#include "../flight_imu.hpp"
 
 #include <px4_platform_common/log.h>
 
@@ -242,7 +243,8 @@ bool VehicleAngularVelocity::SensorSelectionUpdate(const hrt_abstime &time_now_u
 
 			if (imu_status.advertised()
 			    && (imu_status.get().timestamp != 0) && (time_now_us < imu_status.get().timestamp + 1_s)
-			    && (imu_status.get().gyro_device_id != 0)) {
+			    && (imu_status.get().gyro_device_id != 0)
+			    && flight_imu::gyro_allowed(imu_status.get().gyro_device_id)) {
 				// vehicle_imu_status gyro valid
 
 				if ((device_id != 0) && (imu_status.get().gyro_device_id == device_id)) {
@@ -272,6 +274,7 @@ bool VehicleAngularVelocity::SensorSelectionUpdate(const hrt_abstime &time_now_u
 				if (sensor_gyro_fifo_sub.advertised()
 				    && (sensor_gyro_fifo_sub.get().timestamp != 0)
 				    && (sensor_gyro_fifo_sub.get().device_id != 0)
+				    && flight_imu::gyro_allowed(sensor_gyro_fifo_sub.get().device_id)
 				    && (time_now_us < sensor_gyro_fifo_sub.get().timestamp + 1_s)) {
 
 					// if no gyro was selected use the first valid sensor_gyro_fifo
@@ -314,6 +317,7 @@ bool VehicleAngularVelocity::SensorSelectionUpdate(const hrt_abstime &time_now_u
 				if (sensor_gyro_sub.advertised()
 				    && (sensor_gyro_sub.get().timestamp != 0)
 				    && (sensor_gyro_sub.get().device_id != 0)
+				    && flight_imu::gyro_allowed(sensor_gyro_sub.get().device_id)
 				    && (time_now_us < sensor_gyro_sub.get().timestamp + 1_s)) {
 
 					// if no gyro was selected use the first valid sensor_gyro
@@ -795,6 +799,11 @@ void VehicleAngularVelocity::Run()
 	// update corrections first to set _selected_sensor
 	const bool selection_updated = SensorSelectionUpdate(time_now_us);
 
+	if (!flight_imu::gyro_allowed(_selected_sensor_device_id)) {
+		perf_end(_cycle_perf);
+		return;
+	}
+
 	if (selection_updated || _update_sample_rate) {
 		if (!UpdateSampleRate()) {
 			// sensor sample rate required to run
@@ -827,6 +836,10 @@ void VehicleAngularVelocity::Run()
 
 		while ((sensor_sub_updates < sensor_gyro_fifo_s::ORB_QUEUE_LENGTH) && _sensor_gyro_fifo_sub.update(&sensor_fifo_data)) {
 			sensor_sub_updates++;
+
+			if (!flight_imu::gyro_allowed(sensor_fifo_data.device_id)) {
+				continue;
+			}
 
 			const float inverse_dt_s = 1e6f / sensor_fifo_data.dt;
 			const int N = sensor_fifo_data.samples;
@@ -871,6 +884,10 @@ void VehicleAngularVelocity::Run()
 
 		while ((sensor_sub_updates < sensor_gyro_s::ORB_QUEUE_LENGTH) && _sensor_sub.update(&sensor_data)) {
 			sensor_sub_updates++;
+
+			if (!flight_imu::gyro_allowed(sensor_data.device_id)) {
+				continue;
+			}
 
 			if (Vector3f(sensor_data.x, sensor_data.y, sensor_data.z).isAllFinite()) {
 

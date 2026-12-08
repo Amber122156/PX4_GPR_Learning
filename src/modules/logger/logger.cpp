@@ -51,6 +51,11 @@
 #include <uORB/topics/vehicle_command_ack.h>
 #include <uORB/topics/battery_status.h>
 
+#if defined(BOARD_FLIGHT_IMU_BMI088)
+#include "../sensors/flight_imu.hpp"
+#include <uORB/topics/sensor_gyro_fifo.h>
+#endif
+
 #include <containers/Bitset.hpp>
 #include <drivers/drv_hrt.h>
 #include <mathlib/math/Limits.hpp>
@@ -765,6 +770,17 @@ void Logger::run()
 
 				for (unsigned i = 0; i < max_updates
 				     && copy_if_updated(sub_idx, _msg_buffer + sizeof(ulog_message_data_s), try_to_subscribe && i == 0); ++i) {
+#if defined(BOARD_FLIGHT_IMU_BMI088)
+					if (topic_id == ORB_ID::sensor_gyro_fifo) {
+						uint32_t fifo_device_id;
+						memcpy(&fifo_device_id, _msg_buffer + sizeof(ulog_message_data_s)
+						       + offsetof(sensor_gyro_fifo_s, device_id), sizeof(fifo_device_id));
+
+						if (!flight_imu::gyro_allowed(fifo_device_id)) {
+							continue;
+						}
+					}
+#endif
 					// each message consists of a header followed by an orb data object
 					const size_t msg_size = sizeof(ulog_message_data_s) + sub.get_topic()->o_size_no_padding;
 					const uint16_t write_msg_size = static_cast<uint16_t>(msg_size - ULOG_MSG_HEADER_LEN);

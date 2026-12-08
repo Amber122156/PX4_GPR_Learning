@@ -32,6 +32,7 @@
  ****************************************************************************/
 
 #include "VehicleAcceleration.hpp"
+#include "../flight_imu.hpp"
 
 #include <px4_platform_common/log.h>
 
@@ -159,7 +160,8 @@ bool VehicleAcceleration::SensorSelectionUpdate(bool force)
 		sensor_selection_s sensor_selection{};
 		_sensor_selection_sub.copy(&sensor_selection);
 
-		if ((sensor_selection.accel_device_id != 0) && (_calibration.device_id() != sensor_selection.accel_device_id)) {
+		if ((sensor_selection.accel_device_id != 0) && flight_imu::accel_allowed(sensor_selection.accel_device_id)
+		    && (_calibration.device_id() != sensor_selection.accel_device_id)) {
 			for (uint8_t i = 0; i < MAX_SENSOR_COUNT; i++) {
 				uORB::SubscriptionData<sensor_accel_s> sensor_accel_sub{ORB_ID(sensor_accel), i};
 
@@ -236,6 +238,10 @@ void VehicleAcceleration::Run()
 
 	while ((sensor_sub_updates < sensor_accel_s::ORB_QUEUE_LENGTH) && _sensor_sub.update(&sensor_data)) {
 		sensor_sub_updates++;
+
+		if (!flight_imu::accel_allowed(sensor_data.device_id)) {
+			continue;
+		}
 
 		const Vector3f accel_raw{sensor_data.x, sensor_data.y, sensor_data.z};
 

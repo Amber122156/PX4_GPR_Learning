@@ -42,6 +42,7 @@
  */
 
 #include "sensors.hpp"
+#include "flight_imu.hpp"
 
 Sensors::Sensors(bool hil_enabled) :
 	ModuleParams(nullptr),
@@ -437,6 +438,16 @@ void Sensors::InitializeVehicleIMU()
 			uORB::Subscription gyro_sub{ORB_ID(sensor_gyro), i};
 
 			if (accel_sub.advertised() && gyro_sub.advertised()) {
+#if defined(BOARD_FLIGHT_IMU_BMI088)
+				sensor_accel_s accel{};
+				sensor_gyro_s gyro{};
+
+				if (!accel_sub.copy(&accel) || !gyro_sub.copy(&gyro)
+				    || !flight_imu::accel_allowed(accel.device_id) || !flight_imu::gyro_allowed(gyro.device_id)) {
+					continue;
+				}
+
+#endif
 				// if the sensors module is responsible for voting (SENS_IMU_MODE 1) then run every VehicleIMU in the same WQ
 				//   otherwise each VehicleIMU runs in a corresponding INSx WQ
 				const bool multi_mode = (_param_sens_imu_mode.get() == 0);
