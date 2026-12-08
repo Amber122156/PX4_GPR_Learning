@@ -10,6 +10,7 @@ px4_add_module(
 		GPRLearning.hpp
 		PhaseTracker.cpp
 		PhaseTracker.hpp
+		RcApplySwitch.hpp
 	MODULE_CONFIG
 		module.yaml
 	DEPENDS

@@ -15,4 +15,4 @@ bool enabled                     # 操作者请求：允许采集原始历史
 bool phase_initialized
 bool locked                      # 跟踪器的滞回锁定状态
 bool compensation_allowed        # 当前观测有效且锁定；不等同于 enabled
-bool apply_enabled               # GPR_APPLY 人工应用开关；不影响跟踪、预测或算法许可
+bool apply_enabled               # CH10 应用开关生效状态；不影响跟踪、预测或算法许可

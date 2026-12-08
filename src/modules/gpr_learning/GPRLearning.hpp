@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PhaseTracker.hpp"
+#include "RcApplySwitch.hpp"
 
 #include <drivers/drv_hrt.h>
 #include <lib/gpr_compensation/GprConfig.hpp>
@@ -41,15 +42,17 @@ private:
 	bool publish_state();
 
 	PhaseTracker _tracker;
+	RcApplySwitch _rc_apply_switch;
+	uORB::SubscriptionData<rc_channels_s> _rc_sub{ORB_ID(rc_channels)};
 	uORB::Subscription _raw_sub{ORB_ID(gpr_gyro_raw)};
 	uORB::Subscription _parameter_update_sub{ORB_ID(parameter_update)};
 	uORB::Publication<gpr_phase_state_s> _state_pub{ORB_ID(gpr_phase_state)};
 	uint64_t _session_id{0};
 	uint64_t _last_publish{0};
 	bool _enabled{false};
+	bool _apply_enabled{false};
 
 	DEFINE_PARAMETERS(
-		(ParamInt<px4::params::GPR_ENABLE>) _param_gpr_enable,
-		(ParamInt<px4::params::GPR_APPLY>) _param_gpr_apply
+		(ParamInt<px4::params::GPR_ENABLE>) _param_gpr_enable
 	)
 };
