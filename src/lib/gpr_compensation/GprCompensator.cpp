@@ -123,12 +123,17 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	raw.scale = sample.scale;
 	raw.samples = sample.samples;
 	raw.prediction_valid = true;
+	const bool model_matches = model_matches_sample_period(sample.dt);
+
+	if (!model_matches && _phase_valid) {
+		reset();
+	}
 
 	for (unsigned i = 0; i < sample.samples; ++i) {
 		const uint64_t time = sample.timestamp_sample
 				     - static_cast<uint64_t>(lroundf((sample.samples - 1 - i) * sample.dt));
 		raw.y[i] = sample.y[i];
-		const bool prediction_valid = advance_phase(time);
+		const bool prediction_valid = model_matches && advance_phase(time);
 		raw.prediction_valid = raw.prediction_valid && prediction_valid;
 
 		if (prediction_valid) {

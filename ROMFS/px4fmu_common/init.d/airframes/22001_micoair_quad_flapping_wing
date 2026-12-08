@@ -12,6 +12,9 @@
 
 . ${R}etc/init.d/rc.mc_defaults
 
+# Buffer high-rate BMI088 FIFO logs across short SD write stalls.
+set LOGGER_BUF 128
+
 param set-default CA_AIRFRAME 16
 param set-default CA_ROTOR_COUNT 5
 param set-default CA_R_REV 0

@@ -15,6 +15,14 @@ static_assert(offline_gpr::kPhaseStepCorrectionFraction > 0.f
 constexpr float kTwoPi = 6.2831853071795864769f;
 // 来自训练日志 sensor_gyro_fifo[0]，不按启动时不稳定的实例顺序选择 IMU。
 constexpr uint32_t kGyroDeviceId = 6684690;
+static_assert(offline_gpr::kDeviceId == kGyroDeviceId, "GPR requires a BMI088 model");
+static_assert(offline_gpr::kTrainingSamplePeriodUs > 0.f, "GPR model sampling interval must be positive");
+
+inline bool model_matches_sample_period(float dt)
+{
+	return fabsf(dt - offline_gpr::kTrainingSamplePeriodUs) <= 1.f;
+}
+
 constexpr uint32_t kRunIntervalUs = 2000;
 constexpr uint64_t kStateTimeoutUs = 100000;
 constexpr uint64_t kHeartbeatIntervalUs = kStateTimeoutUs / 4;

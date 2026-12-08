@@ -756,7 +756,15 @@ void Logger::run()
 				 */
 				const bool try_to_subscribe = (sub_idx == next_subscribe_topic_index);
 
-				if (copy_if_updated(sub_idx, _msg_buffer + sizeof(ulog_message_data_s), try_to_subscribe)) {
+				// A gyro FIFO can publish faster than the logger's 800 us scan interval.
+				// Drain a bounded batch so one topic cannot keep the logger in this loop.
+				const auto topic_id = static_cast<ORB_ID>(sub.get_topic()->o_id);
+				const bool drain_gyro_fifo = sub.get_interval_us() == 0
+							     && (topic_id == ORB_ID::sensor_gyro_fifo || topic_id == ORB_ID::gpr_gyro_raw);
+				const unsigned max_updates = drain_gyro_fifo ? 4 : 1;
+
+				for (unsigned i = 0; i < max_updates
+				     && copy_if_updated(sub_idx, _msg_buffer + sizeof(ulog_message_data_s), try_to_subscribe && i == 0); ++i) {
 					// each message consists of a header followed by an orb data object
 					const size_t msg_size = sizeof(ulog_message_data_s) + sub.get_topic()->o_size_no_padding;
 					const uint16_t write_msg_size = static_cast<uint16_t>(msg_size - ULOG_MSG_HEADER_LEN);
@@ -772,12 +780,13 @@ void Logger::run()
 					// PX4_INFO("topic: %s, size = %zu, out_size = %zu", sub.get_topic()->o_name, sub.get_topic()->o_size, msg_size);
 
 					// full log
-					if (write_message(LogType::Full, _msg_buffer, msg_size)) {
+					const bool written = write_message(LogType::Full, _msg_buffer, msg_size);
 
 #ifdef DBGPRINT
+					if (written) {
 						total_bytes += msg_size;
-#endif /* DBGPRINT */
 					}
+#endif /* DBGPRINT */
 
 					// mission log
 					if (sub_idx < _num_mission_subs) {
@@ -792,6 +801,11 @@ void Logger::run()
 								write_message(LogType::Mission, _msg_buffer, msg_size);
 							}
 						}
+					}
+
+					// The writer cannot free buffer space while this loop holds its lock.
+					if (!written) {
+						break;
 					}
 				}
 			}

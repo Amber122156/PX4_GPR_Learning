@@ -53,6 +53,15 @@ void GPRLearning::Run()
 			continue;
 		}
 
+		if (!gpr_config::model_matches_sample_period(raw.dt)) {
+			if (_tracker.state().timestamp_sample != 0) {
+				_tracker.reset();
+				state_changed = true;
+			}
+
+			continue;
+		}
+
 		if (!_tracker.update(raw)) {
 			PX4_ERR("GPR sampling rate incompatible with FFT capacity, model window or search band");
 			_enabled = false;
@@ -131,7 +140,8 @@ int GPRLearning::print_status()
 		return PX4_ERROR;
 	}
 
-	PX4_INFO("model: %s, gyro: %" PRIu32, offline_gpr::kModelId, state.device_id);
+	PX4_INFO("model: %s, gyro: %" PRIu32 ", training dt: %.1f us",
+		 offline_gpr::kModelId, state.device_id, (double)offline_gpr::kTrainingSamplePeriodUs);
 	PX4_INFO("enabled: %d, initialized: %d, locked: %d, compensation: %d",
 		 (int)state.enabled, (int)state.phase_initialized, (int)state.locked, (int)state.compensation_allowed);
 	PX4_INFO("apply enabled: %d", (int)state.apply_enabled);

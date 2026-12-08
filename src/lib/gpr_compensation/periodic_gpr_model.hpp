@@ -1,10 +1,12 @@
-// 自动生成：更换本文件后须重新编译并刷写 PX4 固件。
+// Legacy BMI088 fit from a 500 us baseline. The current 1000 us FIFO will bypass it.
 #pragma once
 #include <math.h>
 #include <cstdint>
 
 namespace offline_gpr {
 static constexpr std::uint32_t kSchemaVersion = 3;
+static constexpr std::uint32_t kDeviceId = 6684690;
+static constexpr float kTrainingSamplePeriodUs = 500.f;
 static constexpr char kModelId[] = "bbd2a6d5ee3bd7d6";
 static constexpr std::uint16_t kHarmonics = 3;
 static constexpr float kSinCoefficients[kHarmonics] = {7.913373709e-01f, -2.555857413e-02f, 2.547065914e-02f};
