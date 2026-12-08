@@ -564,6 +564,12 @@ else
 		gyro_fft start
 	fi
 
+	# Start in standby when compiled in. GPR_ENABLE controls tracking and compensation.
+	if param greater -s GPR_ENABLE -1
+	then
+		gpr_learning start
+	fi
+
 	if param compare -s IMU_GYRO_CAL_EN 1
 	then
 		gyro_calibration start

@@ -39,6 +39,10 @@
 #include <uORB/topics/sensor_gyro.h>
 #include <uORB/topics/sensor_gyro_fifo.h>
 
+#if defined(CONFIG_MODULES_GPR_LEARNING)
+#include <lib/gpr_compensation/GprCompensator.hpp>
+#endif
+
 class PX4Gyroscope
 {
 public:
@@ -64,6 +68,10 @@ public:
 
 private:
 	void UpdateClipLimit();
+
+#if defined(CONFIG_MODULES_GPR_LEARNING)
+	GprCompensator _gpr_compensator;
+#endif
 
 	uORB::PublicationMulti<sensor_gyro_s> _sensor_pub{ORB_ID(sensor_gyro)};
 	uORB::PublicationMulti<sensor_gyro_fifo_s>  _sensor_fifo_pub{ORB_ID(sensor_gyro_fifo)};

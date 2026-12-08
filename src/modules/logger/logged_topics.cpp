@@ -76,6 +76,8 @@ void LoggedTopics::add_default_topics()
 	add_topic("gimbal_manager_set_attitude", 500);
 	add_optional_topic("generator_status");
 	add_optional_topic("gps_dump");
+	add_topic("gpr_gyro_raw");
+	add_topic("gpr_phase_state");
 	add_optional_topic("gimbal_controls", 200);
 	add_optional_topic("gripper");
 	add_optional_topic("heater_status");
