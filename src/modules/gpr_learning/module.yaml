@@ -5,7 +5,7 @@ parameters:
     definitions:
       GPR_ENABLE:
         description:
-          short: Enable periodic gyro y tracking
+          short: Enable periodic gyro channel tracking
           long: |
             Starts acquisition and phase tracking using the compiled frozen model.
             Compensation also requires a valid high position on RC channel 10, phase lock and valid observations.

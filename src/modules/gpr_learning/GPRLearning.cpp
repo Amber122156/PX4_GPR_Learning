@@ -190,7 +190,7 @@ int GPRLearning::print_usage(const char *reason)
 	PRINT_MODULE_DESCRIPTION(
 		R"DESCR_STR(
 ### Description
-Track raw gyro y frequency and phase for a frozen periodic model.
+Track the model-selected gyro channel frequency and phase for a frozen periodic model.
 GPR_ENABLE enables tracking. RC channel 10 controls subtraction when tracking permits it.
 Low selects observation mode. High requests subtraction after a valid low position has been seen.
 The module does not train a GPR model in flight.

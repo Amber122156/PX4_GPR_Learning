@@ -115,6 +115,9 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 		reset();
 	}
 
+	int16_t *axes[] {sample.x, sample.y, sample.z};
+	int16_t *channel_samples = axes[kChannel];
+
 	gpr_gyro_raw_s raw{};
 	raw.timestamp_sample = sample.timestamp_sample;
 	raw.session_id = _session_id;
@@ -132,18 +135,18 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	for (unsigned i = 0; i < sample.samples; ++i) {
 		const uint64_t time = sample.timestamp_sample
 				     - static_cast<uint64_t>(lroundf((sample.samples - 1 - i) * sample.dt));
-		raw.y[i] = sample.y[i];
+		raw.raw_samples[i] = channel_samples[i];
 		const bool prediction_valid = model_matches && advance_phase(time);
 		raw.prediction_valid = raw.prediction_valid && prediction_valid;
 
 		if (prediction_valid) {
 			const float prediction = offline_gpr::predict_oscillation(_phase_rad);
-			raw.predicted_y[i] = prediction;
+			raw.predicted[i] = prediction;
 
 			// 已初始化但尚未锁定时仍生成预测历史，供互相关建立可靠锁定。
 			if (_state.compensation_allowed && _state.apply_enabled) {
-				const float corrected = roundf(static_cast<float>(raw.y[i]) - prediction / sample.scale);
-				sample.y[i] = math::constrainFloatToInt16(corrected);
+				const float corrected = roundf(static_cast<float>(raw.raw_samples[i]) - prediction / sample.scale);
+				channel_samples[i] = math::constrainFloatToInt16(corrected);
 			}
 		}
 	}
@@ -157,7 +160,7 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 		PX4_ERR("GPR raw publication failed");
 
 		for (unsigned i = 0; i < sample.samples; ++i) {
-			sample.y[i] = raw.y[i];
+			channel_samples[i] = raw.raw_samples[i];
 		}
 
 		reset();

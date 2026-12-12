@@ -5,6 +5,7 @@
 
 namespace offline_gpr {
 static constexpr std::uint32_t kSchemaVersion = 3;
+static constexpr char kTrainingChannel[] = "wy";
 static constexpr std::uint32_t kDeviceId = 6684690;
 static constexpr float kTrainingSamplePeriodUs = 1.000000000e+03f;
 static constexpr char kModelId[] = "2fc718285238e6b8";
@@ -31,7 +32,7 @@ static constexpr float kCorrelationUpdateS = 2.500000037e-02f;
 static constexpr float kFrequencyMinRawCoverage = 8.500000238e-01f;
 static constexpr float kFrequencyMinPeakRatio = 4.000000000e+00f;
 
-// 输入：共同相位 [0,2π)；输出：互相关参考或应从 wy 扣除的周期分量 rad/s，不含周期均值。
+// 输入：共同相位 [0,2π)；输出：互相关参考或应从 kTrainingChannel 指定通道扣除的周期分量 rad/s，不含周期均值。
 inline float predict_oscillation(float phase)
 {
     // Clenshaw 递推与有限傅里叶和等价；每个样本只计算一次 sin 和 cos。

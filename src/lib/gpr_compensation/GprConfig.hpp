@@ -12,6 +12,16 @@ static_assert(offline_gpr::kHarmonics > 0, "GPR model must contain harmonics");
 static_assert(offline_gpr::kPhaseStepCorrectionFraction > 0.f
 	      && offline_gpr::kPhaseStepCorrectionFraction < 1.f, "Phase must advance forward");
 
+// 补偿轴由模型训练通道决定：wx / wy / wz 对应 FIFO 的 x / y / z。
+static_assert(sizeof(offline_gpr::kTrainingChannel) == 3
+	      && offline_gpr::kTrainingChannel[0] == 'w'
+	      && (offline_gpr::kTrainingChannel[1] == 'x'
+		  || offline_gpr::kTrainingChannel[1] == 'y'
+		  || offline_gpr::kTrainingChannel[1] == 'z'), "GPR training channel must be wx, wy or wz");
+constexpr uint8_t kChannel =
+	offline_gpr::kTrainingChannel[1] == 'x' ? 0 :
+	offline_gpr::kTrainingChannel[1] == 'y' ? 1 : 2;
+
 constexpr float kTwoPi = 6.2831853071795864769f;
 // 来自训练日志 sensor_gyro_fifo[0]，不按启动时不稳定的实例顺序选择 IMU。
 constexpr uint32_t kGyroDeviceId = 6684690;

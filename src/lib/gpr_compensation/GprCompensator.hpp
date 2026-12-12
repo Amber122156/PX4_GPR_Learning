@@ -9,7 +9,7 @@
 class GprCompensator
 {
 public:
-	// 输入：已旋转到板坐标系、含完整时间和比例信息的 FIFO；输出：原位修改允许补偿的 y 点。
+	// 输入：已旋转到板坐标系、含完整时间和比例信息的 FIFO；输出：原位修改模型所选通道上允许补偿的采样点。
 	void process_fifo(sensor_gyro_fifo_s &sample);
 
 private:

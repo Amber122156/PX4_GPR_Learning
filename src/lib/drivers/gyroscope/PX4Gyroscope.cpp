@@ -153,7 +153,7 @@ void PX4Gyroscope::updateFIFO(sensor_gyro_fifo_s &sample)
 	report.clip_counter[2] = clipping(sample.z, N);
 
 #if defined(CONFIG_MODULES_GPR_LEARNING)
-	// 输入：旋转后的原始 FIFO；输出：逐点补偿 y。后续两种公共消息共用同一结果。
+	// 输入：旋转后的原始 FIFO；输出：逐点补偿模型所选通道。后续两种公共消息共用同一结果。
 	_gpr_compensator.process_fifo(sample);
 #endif
 

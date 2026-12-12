@@ -84,8 +84,8 @@ bool PhaseTracker::update(const gpr_gyro_raw_s &raw)
 		}
 
 		_buffers->time[_head] = time;
-		_buffers->measured[_head] = raw.y[i] * raw.scale;
-		_buffers->predicted[_head] = raw.predicted_y[i];
+		_buffers->measured[_head] = raw.raw_samples[i] * raw.scale;
+		_buffers->predicted[_head] = raw.predicted[i];
 		_head = (_head + 1) % kHistoryCapacity;
 		_count = math::min(_count + 1, kHistoryCapacity);
 		_last_sample = time;
