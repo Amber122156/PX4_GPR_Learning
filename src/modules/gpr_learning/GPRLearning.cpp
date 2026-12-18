@@ -144,8 +144,10 @@ int GPRLearning::print_status()
 		return PX4_ERROR;
 	}
 
-	PX4_INFO("model: %s, gyro: %" PRIu32 ", training dt: %.1f us",
-		 offline_gpr::kModelId, state.device_id, (double)offline_gpr::kTrainingSamplePeriodUs);
+	PX4_INFO("reference: %s, gyro: %" PRIu32 ", expected dt: %.1f us",
+		 offline_gpr::kPhaseReferenceChannel, state.device_id, (double)gpr_config::kSamplePeriodUs);
+	PX4_INFO("model axes roll: %d, pitch: %d, yaw: %d",
+		 (int)offline_gpr::kEnableRoll, (int)offline_gpr::kEnablePitch, (int)offline_gpr::kEnableYaw);
 	PX4_INFO("enabled: %d, initialized: %d, locked: %d, compensation: %d",
 		 (int)state.enabled, (int)state.phase_initialized, (int)state.locked, (int)state.compensation_allowed);
 	PX4_INFO("CH10 apply enabled: %d", (int)state.apply_enabled);

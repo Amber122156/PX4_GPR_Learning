@@ -116,7 +116,7 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	}
 
 	int16_t *axes[] {sample.x, sample.y, sample.z};
-	int16_t *channel_samples = axes[kChannel];
+	const bool apply = _state.compensation_allowed && _state.apply_enabled;
 
 	gpr_gyro_raw_s raw{};
 	raw.timestamp_sample = sample.timestamp_sample;
@@ -135,19 +135,27 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	for (unsigned i = 0; i < sample.samples; ++i) {
 		const uint64_t time = sample.timestamp_sample
 				     - static_cast<uint64_t>(lroundf((sample.samples - 1 - i) * sample.dt));
-		raw.raw_samples[i] = channel_samples[i];
+		raw.raw_samples[i] = axes[kReferenceAxis][i];
 		const bool prediction_valid = model_matches && advance_phase(time);
 		raw.prediction_valid = raw.prediction_valid && prediction_valid;
 
-		if (prediction_valid) {
-			const float prediction = offline_gpr::predict_oscillation(_phase_rad);
-			raw.predicted[i] = prediction;
+		if (prediction_valid && apply) {
+			const auto prediction = offline_gpr::predict(_phase_rad);
+			const float values[] {prediction.x, prediction.y, prediction.z};
 
-			// 已初始化但尚未锁定时仍生成预测历史，供互相关建立可靠锁定。
-			if (_state.compensation_allowed && _state.apply_enabled) {
-				const float corrected = roundf(static_cast<float>(raw.raw_samples[i]) - prediction / sample.scale);
-				channel_samples[i] = math::constrainFloatToInt16(corrected);
+			// 参考轴可仅用于跟踪，此时 predict 返回的对应分量为零。
+			raw.predicted[i] = kCompensate[kReferenceAxis] ? values[kReferenceAxis] :
+					   offline_gpr::predict_oscillation(_phase_rad);
+
+			for (unsigned axis = 0; axis < 3; ++axis) {
+				if (kCompensate[axis]) {
+					const float counts = static_cast<float>(axes[axis][i]) - values[axis] / sample.scale;
+					axes[axis][i] = math::constrainFloatToInt16(roundf(counts));
+				}
 			}
+
+		} else if (prediction_valid) {
+			raw.predicted[i] = offline_gpr::predict_oscillation(_phase_rad);
 		}
 	}
 
@@ -158,11 +166,6 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	// 此通道发布的是扣除前计数及真实历史预测；公共 FIFO 由调用者在返回后发布。
 	if (!_raw_pub.publish(raw)) {
 		PX4_ERR("GPR raw publication failed");
-
-		for (unsigned i = 0; i < sample.samples; ++i) {
-			channel_samples[i] = raw.raw_samples[i];
-		}
-
 		reset();
 	}
 }

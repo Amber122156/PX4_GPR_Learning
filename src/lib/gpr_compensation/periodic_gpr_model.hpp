@@ -5,13 +5,8 @@
 
 namespace offline_gpr {
 static constexpr std::uint32_t kSchemaVersion = 3;
-static constexpr char kTrainingChannel[] = "wy";
-static constexpr std::uint32_t kDeviceId = 6684690;
-static constexpr float kTrainingSamplePeriodUs = 1.000000000e+03f;
-static constexpr char kModelId[] = "2fc718285238e6b8";
-static constexpr std::uint16_t kHarmonics = 3;
-static constexpr float kSinCoefficients[kHarmonics] = {-8.733718991e-01f, -1.513021588e-01f, 9.000509232e-02f};
-static constexpr float kCosCoefficients[kHarmonics] = {7.081221342e-01f, 1.422172785e-01f, 1.602274328e-01f};
+static constexpr char kPhaseReferenceChannel[] = "wy";
+static constexpr unsigned kPhaseReferenceAxis = 1;
 static constexpr float kTrainingFrequencyHz = 1.515553951e+01f;
 static constexpr float kRuntimeFrequencyMinHz = 1.459960747e+01f;
 static constexpr float kRuntimeFrequencyMaxHz = 1.571737766e+01f;
@@ -32,7 +27,12 @@ static constexpr float kCorrelationUpdateS = 2.500000037e-02f;
 static constexpr float kFrequencyMinRawCoverage = 8.500000238e-01f;
 static constexpr float kFrequencyMinPeakRatio = 4.000000000e+00f;
 
-// 输入：共同相位 [0,2π)；输出：互相关参考或应从 kTrainingChannel 指定通道扣除的周期分量 rad/s，不含周期均值。
+namespace wy {
+static constexpr char kModelId[] = "2fc718285238e6b8";
+static constexpr std::uint16_t kHarmonics = 3;
+static constexpr float kSinCoefficients[kHarmonics] = {-8.733718991e-01f, -1.513021588e-01f, 9.000509232e-02f};
+static constexpr float kCosCoefficients[kHarmonics] = {7.081221342e-01f, 1.422172785e-01f, 1.602274328e-01f};
+// 输入为共同相位，输出为 wy 的周期分量 (rad/s)。
 inline float predict_oscillation(float phase)
 {
     // Clenshaw 递推与有限傅里叶和等价；每个样本只计算一次 sin 和 cos。
@@ -48,5 +48,16 @@ inline float predict_oscillation(float phase)
         v1 = v;
     }
     return s * v1 + c * u1 - u2;
+}
+} // namespace wy
+
+using wy::predict_oscillation;
+static constexpr bool kEnableRoll = false;
+static constexpr bool kEnablePitch = true;
+static constexpr bool kEnableYaw = false;
+struct Compensation { float x, y, z; };
+inline Compensation predict(float phase)
+{
+    return {0.0f, wy::predict_oscillation(phase), 0.0f};
 }
 } // namespace offline_gpr

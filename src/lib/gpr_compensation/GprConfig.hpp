@@ -8,29 +8,24 @@ namespace gpr_config
 {
 // 模型接口只在编译入口校验；内部直接使用 schema 3 的约定。
 static_assert(offline_gpr::kSchemaVersion == 3, "GPR requires model schema 3");
-static_assert(offline_gpr::kHarmonics > 0, "GPR model must contain harmonics");
 static_assert(offline_gpr::kPhaseStepCorrectionFraction > 0.f
 	      && offline_gpr::kPhaseStepCorrectionFraction < 1.f, "Phase must advance forward");
 
-// 补偿轴由模型训练通道决定：wx / wy / wz 对应 FIFO 的 x / y / z。
-static_assert(sizeof(offline_gpr::kTrainingChannel) == 3
-	      && offline_gpr::kTrainingChannel[0] == 'w'
-	      && (offline_gpr::kTrainingChannel[1] == 'x'
-		  || offline_gpr::kTrainingChannel[1] == 'y'
-		  || offline_gpr::kTrainingChannel[1] == 'z'), "GPR training channel must be wx, wy or wz");
-constexpr uint8_t kChannel =
-	offline_gpr::kTrainingChannel[1] == 'x' ? 0 :
-	offline_gpr::kTrainingChannel[1] == 'y' ? 1 : 2;
+constexpr unsigned kReferenceAxis = offline_gpr::kPhaseReferenceAxis;
+static_assert(kReferenceAxis < 3 && sizeof(offline_gpr::kPhaseReferenceChannel) == 3
+	      && offline_gpr::kPhaseReferenceChannel[0] == 'w'
+	      && offline_gpr::kPhaseReferenceChannel[1] == "xyz"[kReferenceAxis], "Invalid GPR reference axis");
+constexpr bool kCompensate[] {offline_gpr::kEnableRoll, offline_gpr::kEnablePitch, offline_gpr::kEnableYaw};
 
 constexpr float kTwoPi = 6.2831853071795864769f;
 // 来自训练日志 sensor_gyro_fifo[0]，不按启动时不稳定的实例顺序选择 IMU。
 constexpr uint32_t kGyroDeviceId = 6684690;
-static_assert(offline_gpr::kDeviceId == kGyroDeviceId, "GPR requires a BMI088 model");
-static_assert(offline_gpr::kTrainingSamplePeriodUs > 0.f, "GPR model sampling interval must be positive");
+// 多轴头文件未导出设备号和采样周期，沿用本机 BMI088 的 1 kHz 配置。
+constexpr float kSamplePeriodUs = 1000.f;
 
 inline bool model_matches_sample_period(float dt)
 {
-	return fabsf(dt - offline_gpr::kTrainingSamplePeriodUs) <= 1.f;
+	return fabsf(dt - kSamplePeriodUs) <= 1.f;
 }
 
 constexpr uint32_t kRunIntervalUs = 2000;
