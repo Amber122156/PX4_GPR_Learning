@@ -8,7 +8,8 @@ parameters:
           short: Enable periodic gyro channel tracking
           long: |
             Starts acquisition and phase tracking using the compiled frozen model.
-            Compensation also requires a valid high position on RC channel 10, phase lock and valid observations.
+            RC channel 10 selects low (observe), middle (pitch) or high (roll and pitch).
+            Select low first after enabling or RC loss. Subtraction requires phase lock and valid observations.
             Set to zero to stop tracking and retain the original gyro samples.
             The gpr_learning module must be running. No reboot is required.
         type: boolean

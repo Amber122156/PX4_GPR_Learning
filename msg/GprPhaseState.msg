@@ -16,3 +16,8 @@ bool phase_initialized
 bool locked                      # 跟踪器的滞回锁定状态
 bool compensation_allowed        # 当前观测有效且锁定；不等同于 enabled
 bool apply_enabled               # CH10 应用开关生效状态；不影响跟踪、预测或算法许可
+
+uint8 MODE_OFF = 0
+uint8 MODE_PITCH = 1
+uint8 MODE_ROLL_PITCH = 2
+uint8 apply_mode                 # CH10 request after RC validation, independent of phase lock

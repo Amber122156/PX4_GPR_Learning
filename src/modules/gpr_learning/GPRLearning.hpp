@@ -50,7 +50,7 @@ private:
 	uint64_t _session_id{0};
 	uint64_t _last_publish{0};
 	bool _enabled{false};
-	bool _apply_enabled{false};
+	uint8_t _apply_mode{gpr_phase_state_s::MODE_OFF};
 
 	DEFINE_PARAMETERS(
 		(ParamInt<px4::params::GPR_ENABLE>) _param_gpr_enable

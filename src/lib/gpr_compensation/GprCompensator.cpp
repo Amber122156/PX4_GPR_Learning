@@ -5,9 +5,14 @@
 #include <px4_platform_common/log.h>
 #include <lib/mathlib/math/Limits.hpp>
 #include <math.h>
+#include <cmath>
 #include <cstdint>
 
 using namespace gpr_config;
+
+// All three experiment modes use a single continuous Pitch reference and the same Pitch coefficients.
+static_assert(kReferenceAxis == 1 && kCompensate[0] && kCompensate[1] && !kCompensate[2],
+	      "CH10 A/B/C requires a Pitch-referenced Roll + Pitch model");
 
 void GprCompensator::reset()
 {
@@ -84,7 +89,8 @@ bool GprCompensator::advance_phase(uint64_t timestamp_sample)
 
 void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 {
-	if (sample.device_id != kGyroDeviceId) {
+	if (sample.device_id != kGyroDeviceId || sample.samples == 0
+	    || sample.samples > sizeof(sample.x) / sizeof(sample.x[0])) {
 		return;
 	}
 
@@ -115,8 +121,10 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 		reset();
 	}
 
-	int16_t *axes[] {sample.x, sample.y, sample.z};
-	const bool apply = _state.compensation_allowed && _state.apply_enabled;
+	const bool apply = _state.apply_enabled && _state.locked && _state.compensation_allowed
+			   && (_state.apply_mode == gpr_phase_state_s::MODE_PITCH
+			       || _state.apply_mode == gpr_phase_state_s::MODE_ROLL_PITCH)
+			   && std::isfinite(sample.scale) && sample.scale > 0.f;
 
 	gpr_gyro_raw_s raw{};
 	raw.timestamp_sample = sample.timestamp_sample;
@@ -125,6 +133,7 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	raw.dt = sample.dt;
 	raw.scale = sample.scale;
 	raw.samples = sample.samples;
+	raw.raw_roll_last = sample.x[sample.samples - 1];
 	raw.prediction_valid = true;
 	const bool model_matches = model_matches_sample_period(sample.dt);
 
@@ -135,27 +144,30 @@ void GprCompensator::process_fifo(sensor_gyro_fifo_s &sample)
 	for (unsigned i = 0; i < sample.samples; ++i) {
 		const uint64_t time = sample.timestamp_sample
 				     - static_cast<uint64_t>(lroundf((sample.samples - 1 - i) * sample.dt));
-		raw.raw_samples[i] = axes[kReferenceAxis][i];
+		raw.raw_samples[i] = sample.y[i];
 		const bool prediction_valid = model_matches && advance_phase(time);
 		raw.prediction_valid = raw.prediction_valid && prediction_valid;
 
-		if (prediction_valid && apply) {
-			const auto prediction = offline_gpr::predict(_phase_rad);
-			const float values[] {prediction.x, prediction.y, prediction.z};
+		if (!prediction_valid) {
+			continue;
+		}
 
-			// 参考轴可仅用于跟踪，此时 predict 返回的对应分量为零。
-			raw.predicted[i] = kCompensate[kReferenceAxis] ? values[kReferenceAxis] :
-					   offline_gpr::predict_oscillation(_phase_rad);
+		const auto prediction = offline_gpr::predict(_phase_rad);
+		raw.predicted[i] = prediction.y;
 
-			for (unsigned axis = 0; axis < 3; ++axis) {
-				if (kCompensate[axis]) {
-					const float counts = static_cast<float>(axes[axis][i]) - values[axis] / sample.scale;
-					axes[axis][i] = math::constrainFloatToInt16(roundf(counts));
-				}
+		if (i + 1 == sample.samples) {
+			raw.predicted_roll_last = prediction.x;
+			raw.applied_mode = apply ? _state.apply_mode : gpr_phase_state_s::MODE_OFF;
+		}
+
+		if (apply) {
+			const float pitch = static_cast<float>(sample.y[i]) - prediction.y / sample.scale;
+			sample.y[i] = math::constrainFloatToInt16(roundf(pitch));
+
+			if (_state.apply_mode == gpr_phase_state_s::MODE_ROLL_PITCH) {
+				const float roll = static_cast<float>(sample.x[i]) - prediction.x / sample.scale;
+				sample.x[i] = math::constrainFloatToInt16(roundf(roll));
 			}
-
-		} else if (prediction_valid) {
-			raw.predicted[i] = offline_gpr::predict_oscillation(_phase_rad);
 		}
 	}
 

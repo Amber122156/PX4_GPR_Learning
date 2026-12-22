@@ -72,12 +72,11 @@ void GPRLearning::Run()
 		state_changed = true;
 	}
 
-	const uint64_t now = hrt_absolute_time();
-
 	_rc_sub.update();
-	const bool apply_enabled = _rc_apply_switch.update(_rc_sub.get(), now, _enabled);
-	state_changed |= (apply_enabled != _apply_enabled);
-	_apply_enabled = apply_enabled;
+	const uint64_t now = hrt_absolute_time();
+	const uint8_t apply_mode = _rc_apply_switch.update(_rc_sub.get(), now, _enabled);
+	state_changed |= (apply_mode != _apply_mode);
+	_apply_mode = apply_mode;
 
 	const uint64_t last_observation = _tracker.state().timestamp_sample;
 
@@ -117,7 +116,8 @@ bool GPRLearning::publish_state()
 	state.device_id = gpr_config::kGyroDeviceId;
 	state.session_id = _session_id;
 	state.enabled = _enabled;
-	state.apply_enabled = _enabled && _apply_enabled;
+	state.apply_mode = _enabled ? _apply_mode : gpr_phase_state_s::MODE_OFF;
+	state.apply_enabled = state.apply_mode != gpr_phase_state_s::MODE_OFF;
 	state.compensation_allowed = state.compensation_allowed && _enabled;
 
 	if (!_enabled) {
@@ -150,7 +150,10 @@ int GPRLearning::print_status()
 		 (int)offline_gpr::kEnableRoll, (int)offline_gpr::kEnablePitch, (int)offline_gpr::kEnableYaw);
 	PX4_INFO("enabled: %d, initialized: %d, locked: %d, compensation: %d",
 		 (int)state.enabled, (int)state.phase_initialized, (int)state.locked, (int)state.compensation_allowed);
-	PX4_INFO("CH10 apply enabled: %d", (int)state.apply_enabled);
+	const char *mode = state.apply_mode == gpr_phase_state_s::MODE_ROLL_PITCH ? "ROLL+PITCH" :
+			   state.apply_mode == gpr_phase_state_s::MODE_PITCH ? "PITCH" : "OFF";
+	PX4_INFO("CH10 mode: %u (%s), tracking permits: %d", (unsigned)state.apply_mode, mode,
+		 (int)state.compensation_allowed);
 	PX4_INFO("frequency: %.4f Hz, correlation: %.3f, phase error: %.4f rad",
 		 (double)state.frequency_hz, (double)state.correlation, (double)state.phase_error_rad);
 	return PX4_OK;
@@ -194,7 +197,8 @@ int GPRLearning::print_usage(const char *reason)
 ### Description
 Track the model-selected gyro channel frequency and phase for a frozen periodic model.
 GPR_ENABLE enables tracking. RC channel 10 controls subtraction when tracking permits it.
-Low selects observation mode. High requests subtraction after a valid low position has been seen.
+Low selects observation, middle requests pitch, high requests roll and pitch.
+Select low first after enabling or RC loss. Valid phase lock is required for subtraction.
 The module does not train a GPR model in flight.
 )DESCR_STR");
 	PRINT_MODULE_USAGE_NAME("gpr_learning", "system");

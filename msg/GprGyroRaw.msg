@@ -11,4 +11,9 @@ int16[32] raw_samples            # 扣除前的原始计数
 uint8 samples
 bool prediction_valid            # 本包预测均有效；尚未初始化或数据中断时为 false
 
+# Roll companion for the sample at timestamp_sample. BMI088 normally publishes one sample per packet.
+float32 predicted_roll_last      # rad/s; valid only when prediction_valid
+int16 raw_roll_last              # Roll counts before subtraction, at timestamp_sample
+uint8 applied_mode               # actual subtraction at timestamp_sample: 0 off, 1 pitch, 2 roll+pitch
+
 uint8 ORB_QUEUE_LENGTH = 32

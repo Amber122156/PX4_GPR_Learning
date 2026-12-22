@@ -1,40 +1,57 @@
-# BMI088 单 IMU GPR · 扑旋翼机架 22001
+# BMI088 三档 GPR · 扑旋翼机架 22001
 
-模块用固定频率悬停数据训练得到的 schema 3 模型，从目标陀螺仪 FIFO 中模型所选轴的角速度中扣除相位可重复的周期分量。操作者在适用的悬停工况下发出启用请求，软件依据频带、相位锁定和采样连续性决定何时扣除。
+MicoAir H743 V2 保留 BMI270 诊断，飞行选源和补偿目标沿用 BMI088。陀螺仪设备号 `6684690`，加速度计设备号 `6946834`。补偿只改变 BMI088 陀螺仪的部分轴。Yaw、加速度计、CH15、机架分配与控制器增益均不由此开关修改。
 
-MicoAir H743 V2 的两颗板载 IMU 都启动。BMI270 继续发布原始传感器数据，可用 `bmi270 status` 或 `listener` 做诊断。姿态估计和控制按设备号使用 BMI088 陀螺仪 `6684690` 和加速度计 `6946834`。GPR 只处理 BMI088 陀螺仪。原始陀螺仪以 1000 Hz 采样，logger 按设备号保存 BMI088 FIFO，实例编号由发布顺序决定。
+## 当前模型与采集
 
-基线采集时设置 `GPR_ENABLE=0`，并将 CH10 放在低位，将 `SDLOG_PROFILE` 设为 `257` 后保存、重启。用 `listener sensor_selection` 核对实际选源，并在 `sensor_gyro_fifo` 中检查 BMI088 的 `dt ≈ 1000 µs`。在未解锁状态可以用 `logger on`、`logger off` 短录台架 ULog。扑旋翼机架为 SD 写入配置 128 KiB 缓冲。先检查短日志的样本完整度，再采目标工况的悬停段。
+此版本内置修翼前 log 14 训练的双轴模型，Pitch 为 `bfdd3f2057d9b985`，Roll 为 `6363af1fbfbb4f15`。Pitch 是两档共用的相位参考。旧模型未在修翼后的构型上重新训练。飞行中不更新系数。
 
-内置 Pitch 单轴模型 `2fc718285238e6b8` 由 1000 µs BMI088 悬停数据训练。设置 `GPR_ENABLE=1`，将 CH10 保持低位即可观察预测。
+修翼后的训练数据建议单独采集。地面验证完成后，首份训练日志全程保持 CH10 低位，`GPR_ENABLE=1`，`SDLOG_PROFILE=257`。此时继续跟踪、预测并保留原始数据，不实际扣除。取稳定悬停段的 BMI088 `sensor_gyro_fifo`，X、Y 乘以 scale 作为 Roll、Pitch 的训练输入。离线选段需核对 `apply_mode=0`、`applied_mode=0` 和原始计数一致，剔除起降和明显调杆。另留独立的未补偿数据验证模型。原始采集不要求旧模型先锁相。
 
-## 编译、启停和更新模型
+## 三档开关
 
-MicoAir H743 V2 的默认板级配置已启用 `CONFIG_MODULES_GPR_LEARNING=y`，构建命令为 `make micoair_h743-v2_default`。使用标准 `rcS` 启动的固件会自动运行 `gpr_learning`。`GPR_ENABLE` 出厂默认值为 `0`，CH10 应用许可开机为关闭状态。
+飞控读取校准后的 `rc_channels.channels[9]`。发射机需要将一个物理三段开关输出到 CH10。固件不会改变发射机通道映射。以下数值适用于本版本的 `GPR_ENABLE=1`。
 
-| PX4 命令 | 作用 |
-| --- | --- |
-| `param set GPR_ENABLE 1` | 启用采集、跟踪和预测；是否实际扣除还取决于 CH10 和算法许可。 |
-| CH10 低位 | 关闭实际扣除；跟踪和预测继续，预测补偿值仍供日志记录，公共陀螺仪链路输出原始样本。 |
-| CH10 高位 | 允许实际扣除；仅在 `GPR_ENABLE=1` 且满足原有锁定、有效性与超时条件时应用。 |
-| `gpr_learning status` | 查看相位参考轴、各轴补偿配置、目标设备、当前频率、相位误差、相关度、锁定状态、算法扣除许可和人工应用开关。 |
-| `param set GPR_ENABLE 0` | 退出跟踪，驱动收到禁用状态后，后续样本按原始计数发布。 |
-| `gpr_learning stop` / `gpr_learning start` | 停止或启动整个模块。重新启动后读取当前参数，重新建立相位。 |
+| CH10 归一化值 | 模式码 | 允许作用的轴 |
+| --- | --- | --- |
+| ≤ −0.5 | 0 OFF | 全部原样通过，跟踪继续 |
+| −0.5 到 +0.5 之间，不含端点 | 1 PITCH | 仅 Y |
+| ≥ +0.5 | 2 ROLL+PITCH | X、Y |
 
-同一架样机、同一传感器更新模型时，将离线结果中的 `px4/periodic_gpr_model.hpp` 覆盖到 `src/lib/gpr_compensation/periodic_gpr_model.hpp`，重新编译、刷写。`kPhaseReferenceAxis` 指定唯一的跟踪参考轴。`kEnableRoll`、`kEnablePitch`、`kEnableYaw` 分别控制 FIFO 的 x、y、z 轴，可同时启用。参考轴可仅用于跟踪。新版头文件不含训练设备号和采样周期，替换前须核对训练数据来自设备 6684690，采样周期为 1000 µs。系数、阶数、训练频率、允许频带和模型相关的跟踪参数都随这个文件更新。
+上电、重新启用或信号失效后需先收到有效低位。升档要求同一目标档位跨越至少 50 ms 的新遥控帧。降档在处理到该帧时立即生效。信号丢失、缺少 CH10、非有限值、时间戳无效或数据超过 100 ms 都撤销许可，恢复后先回低位。切换档位不会重置相位。实际扣除还要求状态新鲜、锁相、算法许可和采样有效。失锁期间旁路，若仍在中高位并恢复有效锁相，可自动恢复相应补偿。
 
-## 补偿应用开关与日志验证
+## 台架核对与状态
 
-启用 `GPR_ENABLE` 后，飞控从已校准的 `rc_channels` 读取第 10 路。归一化值达到 +0.5 表示高位，降到 +0.5 以下即关闭扣除。上电或检测到遥控信号失效后，飞控须先看到有效低位（≤ −0.5），再接受高位。信号丢失、缺少 CH10 或最近遥控数据超过 100 ms 时，取消应用许可。
+刷写前备份参数，使用与 MicoAir H743 V2 匹配的自定义 PX4 包，断开动力电池。地面检查请拆桨，隔离扑翼动力，保持未解锁。参考 [PX4 v1.17 固件安装](https://docs.px4.io/v1.17/en/config/firmware) 和 [执行机构检查](https://docs.px4.io/v1.17/en/config/actuators)。
 
-试飞前将 CH10 放在低位。在未解锁状态用 `listener rc_channels` 核对 `channels[9]` 约为 −1 和 +1，并用 `gpr_learning status` 确认 `CH10 apply enabled` 随低、高、低依次为 0、1、0。飞行中高位仍须满足算法许可。拨回低位后继续跟踪和记录预测。
+```text
+param show SYS_AUTOSTART
+param show GPR_ENABLE
+param show SDLOG_PROFILE
+listener sensor_selection
+listener rc_channels
+gpr_learning status
+```
 
-默认日志配置新增以下两个主题，按其发布频率记录，无需另建补偿消息：
+确认机架 22001、BMI088 选源和 CH10 方向。若需变更参数，在未解锁时设置 `param set GPR_ENABLE 1` 和 `param set SDLOG_PROFILE 257`，保存并重启后复查。出厂默认 `GPR_ENABLE=0`，此时停止 GPR 采集、预测和补偿，三档都不扣除。
 
-- `gpr_gyro_raw`：`raw_samples[0:samples]` 是参考轴扣除前的原始整数计数，乘以 `scale` 得到 rad/s；`predicted[0:samples]` 是参考轴各真实采样时刻生成的预测值，单位 rad/s。`prediction_valid` 为 false 时，不能把该包当作完整有效的预测。尚未初始化相位或数据中断期间不保证有有效预测。
-- `gpr_phase_state`：`apply_enabled` 回显 CH10 的有效应用状态，`compensation_allowed` 保留原有算法许可含义；关闭人工开关时，算法许可仍可能为 true，便于检查是否已具备应用条件。`locked`、`correlation` 和 `phase_error_rad` 可用于分析跟踪质量。
+每个位置停稳后重新运行 `gpr_learning status`，按低、中、高、中、低检查 `CH10 mode` 应为 0、1、2、1、0。台架无周期振动时 `locked` 和 `tracking permits` 为 0 属正常现象。用 `logger on`、`logger off` 短录检查日志，实飞训练前务必将 CH10 置低。该检查只验证选档，无法替代实机振动和闭环验证。
 
-`predicted` 表示模型计算值，不代表已经实际扣除。关闭应用时实际扣除为零；开启后仍须通过原有检查，实际整数输出还受舍入和 int16 饱和影响。仅参考轴可用此消息核对扣除前后的计数。其他轴未记录扣除前的计数。如需逐点查看实际输出，可同时启用 `sensor_gyro_fifo` 日志，按目标 `device_id` 和采样时间与原始值比较。默认主题仅在 logger 正在记录时写入 ULog；若 SD 卡使用自定义 `etc/logging/logger_topics.txt` 替代默认列表，需在该文件中另行加入上述主题。
+## ULog 与复现
+
+- `gpr_phase_state.apply_mode` 为通过遥控有效性和升档确认后的选择。旧字段 `apply_enabled` 在 1、2 档都为真。原有 `compensation_allowed` 表示算法许可，`locked` 和 `correlation` 反映 Pitch 跟踪质量，不单独评价 Roll 的匹配程度。
+- `gpr_gyro_raw.applied_mode` 记录在 `timestamp_sample` 实际执行的模式，0 为旁路，1 为仅 Pitch，2 为 Roll 和 Pitch。舍入到计数后，即使实际执行过补偿，单个样点也可能没有数值变化。
+- `raw_samples[0:samples]` 保存扣除前的 Pitch 计数，`predicted[0:samples]` 保存同步 Pitch 预测值。新增 `raw_roll_last` 和 `predicted_roll_last` 只对应包末样点。计数乘 `scale` 转为 rad/s，预测量已经是 rad/s。只在 `prediction_valid` 为真时分析预测。观测到的 BMI088 通常每包一个样点。若一包多点，低位可用 FIFO 中完整的 X、Y，不要把 Roll 包末字段当作整包数组。
+- 按 `device_id` 和 `timestamp_sample` 对齐 `sensor_gyro_fifo` 与 `gpr_gyro_raw`。默认日志配置已包含两个 GPR 主题，若使用自定义 `etc/logging/logger_topics.txt` 需检查上述主题是否保留。
+- 更换模型时更新 `src/lib/gpr_compensation/periodic_gpr_model.hpp`。编译期检查要求双轴模型、Pitch 参考、Yaw 禁用。此机型的标称陀螺仪采样间隔为 1000 µs。更新模型后需重新构建与验证。
+
+```sh
+make micoair_h743-v2_default
+python3 src/modules/gpr_learning/test/run_ch10_abc.py
+python3 src/modules/gpr_learning/test/run_ch10_abc.py /path/to/baseline.ulg
+```
+
+主机测试使用标准 C++ 编译器和生成的 uORB 结构体，模拟同步发布与订阅。可选回放要求全程关闭补偿的单样点 BMI088 日志，依赖 pyulog 和 NumPy。主机回放保留日志缺口，不模拟飞控调度、整机响应和功耗。
 
 ## 样本与时间
 
@@ -46,9 +63,9 @@ prediction[j] = offline_gpr::predict(phase(t[j]))
 out[axis][j] = saturate_int16(round(in[axis][j] - prediction[j][axis] / scale))
 ```
 
-上式逐轴应用于启用的分量，未启用轴原样通过。有有效相位时，驱动保存参考轴该时刻的预测，和参考轴的原始计数一起送入 `gpr_gyro_raw`。允许补偿且 CH10 应用状态生效时修改所选通道，否则直接发布原始整数。公共 `sensor_gyro_fifo` 和梯形聚合得到的 `sensor_gyro` 共用这些输出样本，跨包积分沿用上一个实际输出点。估计器和角速度控制器从原公共链路读取结果。
+上式逐轴应用于启用的分量，未启用轴原样通过。有有效相位时，驱动保存参考轴预测及其原始计数，并将 Roll 包末原始计数和预测一起送入 `gpr_gyro_raw`。允许补偿且 CH10 应用状态生效时修改所选通道，否则直接发布原始整数。公共 `sensor_gyro_fifo` 和梯形聚合得到的 `sensor_gyro` 共用这些输出样本，跨包积分沿用上一个实际输出点。估计器和角速度控制器从原公共链路读取结果。
 
-**发布失败风险**：驱动直接在 FIFO 上逐轴扣除预测，只保存参考轴的原始计数。如果 `gpr_gyro_raw` 发布失败，后台会缺少这一包观测。驱动记录错误并重置本地相位，但不会回滚任何轴。当前包已补偿的样本仍会进入公共陀螺仪链路，后续采样须等到新的有效相位初始化后才能恢复补偿。
+**发布失败风险**：驱动直接在 FIFO 上逐轴扣除预测，保存参考轴原始计数和 Roll 包末计数。如果 `gpr_gyro_raw` 发布失败，后台会缺少这一包观测。驱动记录错误并重置本地相位，但不会回滚任何轴。当前包已补偿的样本仍会进入公共陀螺仪链路，后续采样须等到新的有效相位初始化后才能恢复补偿。
 
 FFT 和互相关在 `GPRLearning::Run()` 所在的工作队列里执行，共用 IMU 采样时间轴。第一次 FFT 需要完整的频谱窗口，频率有效后以冻结模型匹配初始相位。后续互相关需要积满模型设置的观测周期，并按自己的间隔更新。驱动按相邻采样时刻之差推进相位，每条校正只应用一次。`gpr_phase_state` 分别记录心跳发布时间、最近观测采样时间、相位锚点时间和校正观测时间。
 
